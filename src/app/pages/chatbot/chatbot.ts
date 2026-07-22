@@ -171,25 +171,31 @@ export class ChatbotComponent implements AfterViewChecked {
     this.enviarMensaje();
   }
 
-  enviarMensaje() {
+  async enviarMensaje() {
     if (this.isTyping || !this.mensajeActual.trim()) return;
 
-    const consultaUsuario = this.mensajeActual;
+    const consultaUsuario = this.mensajeActual.trim();
     this.mensajes.push({ emisor: 'user', texto: consultaUsuario, hora: this.obtenerHoraActual() });
     this.mensajeActual = '';
     this.isTyping = true;
     this.scrollToBottom();
 
-    globalThis.setTimeout(() => {
-      const respuesta = this.geminiService.generarRespuestaLocal(consultaUsuario);
-      this.mensajes.push({
-        emisor: 'bot',
-        texto: respuesta,
-        hora: this.obtenerHoraActual()
-      });
-      this.isTyping = false;
-      this.cdr.detectChanges();
-      this.scrollToBottom();
-    }, 600);
+    let respuesta: string;
+    try {
+      // Usa Gemini si hay clave configurada; el servicio ya cae a respuestas
+      // locales de forma segura si la IA no está disponible o falla.
+      respuesta = await this.geminiService.sendMessage(consultaUsuario);
+    } catch {
+      respuesta = this.geminiService.generarRespuestaLocal(consultaUsuario);
+    }
+
+    this.mensajes.push({
+      emisor: 'bot',
+      texto: respuesta,
+      hora: this.obtenerHoraActual()
+    });
+    this.isTyping = false;
+    this.cdr.detectChanges();
+    this.scrollToBottom();
   }
 }

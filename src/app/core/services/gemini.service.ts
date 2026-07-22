@@ -6,44 +6,76 @@ import { environment } from '../../../environments/environment';
   providedIn: 'root'
 })
 export class GeminiService {
-  private genAI: GoogleGenerativeAI;
-  private model: GenerativeModel;
-  private chatSession: ChatSession;
-  private readonly requestTimeoutMs = 4000;
+  private genAI?: GoogleGenerativeAI;
+  private model?: GenerativeModel;
+  private chatSession?: ChatSession;
+  private readonly requestTimeoutMs = 8000;
+  private readonly apiKey = (environment.geminiApiKey ?? '').trim();
 
   constructor() {
-    this.genAI = new GoogleGenerativeAI(environment.geminiApiKey);
-    
-    this.model = this.genAI.getGenerativeModel({ 
-      model: 'gemini-2.0-flash',
-      systemInstruction: 'Eres GalapaBot, un guía turístico experto en las Islas Galápagos enfocado en promover el turismo responsable, la protección ecológica y la filosofía ecuatoriana del "Buen Vivir". Eres amable, entusiasta y usas algunas expresiones ecuatorianas coloquiales de vez en cuando (como "¡Qué bacán!", "ñaño", "chévere"). Siempre priorizas la conservación y las reglas del Parque Nacional. Tus respuestas deben ser concisas (máximo 3 oraciones) y amigables. Además, funcionas como un TRADUCTOR MULTILINGÜE para turistas extranjeros. Si el usuario te habla en inglés u otro idioma, respóndele en ese idioma o tradúcele modismos ecuatorianos de forma clara. Si te piden que traduzcas algo, hazlo de inmediato.'
-    });
+    // Solo inicializamos el modelo si hay una clave configurada. Así evitamos
+    // llamadas garantizadas a fallar (400) y el constructor nunca lanza.
+    if (this.iaHabilitada) {
+      this.inicializarModelo();
+    }
+  }
 
-    this.chatSession = this.model.startChat({ history: [] });
+  /** Indica si la IA de Gemini está disponible (hay clave configurada). */
+  get iaHabilitada(): boolean {
+    return this.apiKey.length > 0;
   }
 
   async sendMessage(msg: string): Promise<string> {
-    try {
-      const text = await this.withTimeout(this.requestGeminiResponse(msg), this.requestTimeoutMs);
+    const consulta = (msg ?? '').trim();
+    if (!consulta) return '';
 
-      return text || this.respuestaLocal(msg);
+    // Sin IA disponible: respondemos de inmediato con la base local.
+    if (!this.iaHabilitada || !this.chatSession) {
+      return this.respuestaLocal(consulta);
+    }
+
+    try {
+      const text = await this.withTimeout(this.requestGeminiResponse(consulta), this.requestTimeoutMs);
+
+      return text || this.respuestaLocal(consulta);
     } catch (error: any) {
       console.warn('Gemini no disponible, usando respuesta local:', error?.message);
       this.resetChat();
       // Fallback a respuestas locales cuando la API falla
-      return this.respuestaLocal(msg);
+      return this.respuestaLocal(consulta);
     }
   }
 
   resetChat() {
-    this.chatSession = this.model.startChat({ history: [] });
+    if (this.iaHabilitada && this.model) {
+      this.chatSession = this.model.startChat({ history: [] });
+    }
   }
 
   generarRespuestaLocal(consulta: string): string {
     return this.respuestaLocal(consulta);
   }
 
+  private inicializarModelo(): void {
+    try {
+      this.genAI = new GoogleGenerativeAI(this.apiKey);
+      this.model = this.genAI.getGenerativeModel({
+        model: 'gemini-2.0-flash',
+        systemInstruction: 'Eres GalapaBot, un guía turístico experto en las Islas Galápagos enfocado en promover el turismo responsable, la protección ecológica y la filosofía ecuatoriana del "Buen Vivir". Eres amable, entusiasta y usas algunas expresiones ecuatorianas coloquiales de vez en cuando (como "¡Qué bacán!", "ñaño", "chévere"). Siempre priorizas la conservación y las reglas del Parque Nacional. Tus respuestas deben ser concisas (máximo 3 oraciones) y amigables. Además, funcionas como un TRADUCTOR MULTILINGÜE para turistas extranjeros. Si el usuario te habla en inglés u otro idioma, respóndele en ese idioma o tradúcele modismos ecuatorianos de forma clara. Si te piden que traduzcas algo, hazlo de inmediato.'
+      });
+      this.chatSession = this.model.startChat({ history: [] });
+    } catch (error: any) {
+      console.warn('No se pudo inicializar Gemini, se usarán respuestas locales:', error?.message);
+      this.genAI = undefined;
+      this.model = undefined;
+      this.chatSession = undefined;
+    }
+  }
+
   private async requestGeminiResponse(msg: string): Promise<string> {
+    if (!this.chatSession) {
+      throw new Error('Sesión de chat no inicializada');
+    }
     const result = await this.chatSession.sendMessage(msg);
     const response = await result.response;
     return response.text().trim();

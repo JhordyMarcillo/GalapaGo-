@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#0f766e">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="manifest" href="manifest.webmanifest">
-  <!-- Google Maps API -->
-  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCACDsIgtxmerPyf9TGn-pP5NkMdTt_RjY"></script>
+  <!-- Google Maps se carga de forma diferida solo en la página del mapa
+       (ver MapaComponent) para no bloquear el render inicial del resto de la app. -->
 </head>
 <body>
   <app-root></app-root>

@@ -1,0 +1,30 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Reseñas: cualquiera puede leerlas; solo usuarios autenticados pueden crear.
+    // No se permite editar ni borrar reseñas existentes.
+    match /reviews/{reviewId} {
+      allow read: if true;
+
+      allow create: if request.auth != null
+        && request.resource.data.comentario is string
+        && request.resource.data.comentario.size() >= 8
+        && request.resource.data.comentario.size() <= 280
+        && request.resource.data.calificacion is number
+        && request.resource.data.calificacion >= 1
+        && request.resource.data.calificacion <= 5
+        && request.resource.data.categoria is string
+        && request.resource.data.sector is string
+        && request.resource.data.nombre is string;
+
+      allow update, delete: if false;
+    }
+
+    // Todo lo demás queda bloqueado por defecto.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

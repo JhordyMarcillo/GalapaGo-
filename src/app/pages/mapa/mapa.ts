@@ -1,7 +1,8 @@
-import { Component, ChangeDetectorRef, HostListener } from '@angular/core';
+import { Component, ChangeDetectorRef, HostListener, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { GoogleMapsModule } from '@angular/google-maps';
 import { TranslatePipe } from '../../core/pipes/translate.pipe';
+import { environment } from '../../../environments/environment';
 
 // Definimos la estructura exacta para llenar el modal según tu diseño
 interface InfoIsla {
@@ -29,8 +30,19 @@ interface InfoIsla {
         <p>{{ 'Las Islas Galápagos son un paraíso de biodiversidad y cultura. Navega por nuestro mapa interactivo y selecciona cualquiera de las islas principales para descubrir sus costumbres, gastronomía local, fauna endémica y las normativas necesarias para proteger su ecosistema durante tu visita.' | translate }}</p>
       </div>
       
-      <google-map height="500px" width="100%" [options]="mapOptions">
-        <map-marker 
+      <div class="mapa-estado" *ngIf="!apiCargada && !errorMapa">
+        <div class="spinner"></div>
+        <p>{{ 'Cargando el mapa interactivo…' | translate }}</p>
+      </div>
+
+      <div class="mapa-estado mapa-error" *ngIf="errorMapa">
+        <span class="icono-error">🗺️</span>
+        <p>{{ 'No se pudo cargar el mapa en este momento. Revisa tu conexión e inténtalo de nuevo.' | translate }}</p>
+        <button class="btn-reintentar" (click)="reintentarMapa()">{{ 'Reintentar' | translate }}</button>
+      </div>
+
+      <google-map *ngIf="apiCargada" height="500px" width="100%" [options]="mapOptions">
+        <map-marker
           *ngFor="let punto of puntosDeInteres"
           [position]="{lat: punto.lat, lng: punto.lng}"
           [title]="punto.nombre | translate"
@@ -122,6 +134,15 @@ interface InfoIsla {
     
     #map { height: 500px; width: 100%; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 1; }
 
+    /* Estados de carga / error del mapa */
+    .mapa-estado { height: 500px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1rem; background: #f1f5f9; border-radius: 12px; color: #64748b; text-align: center; padding: 1rem; }
+    .mapa-estado p { margin: 0; font-size: 1.05rem; max-width: 420px; }
+    .mapa-error .icono-error { font-size: 3rem; }
+    .spinner { width: 48px; height: 48px; border: 4px solid #cbd5e1; border-top-color: #0d9488; border-radius: 50%; animation: girar 0.8s linear infinite; }
+    @keyframes girar { to { transform: rotate(360deg); } }
+    .btn-reintentar { background: #0d9488; color: white; border: none; padding: 0.6rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+    .btn-reintentar:hover { background: #0f766e; }
+
     /* Estilos del Modal */
     .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; }
     .modal-content { background: white; width: 90%; max-width: 600px; max-height: 90vh; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 25px rgba(0,0,0,0.2); animation: slideUp 0.3s ease-out; }
@@ -166,8 +187,11 @@ interface InfoIsla {
     }
   `]
 })
-export class MapaComponent {
+export class MapaComponent implements OnInit {
   islaSeleccionada: InfoIsla | null = null;
+  apiCargada = false;
+  errorMapa = false;
+  private static scriptPromise: Promise<void> | null = null;
 
   mapOptions: google.maps.MapOptions = {
     center: { lat: -0.5, lng: -90.5 },
@@ -247,6 +271,106 @@ export class MapaComponent {
   ];
 
   constructor(private cdr: ChangeDetectorRef) {}
+
+  ngOnInit() {
+    this.inicializarMapa();
+  }
+
+  reintentarMapa() {
+    this.errorMapa = false;
+    MapaComponent.scriptPromise = null; // Forzamos un nuevo intento de carga.
+    this.inicializarMapa();
+  }
+
+  private inicializarMapa() {
+    this.cargarGoogleMaps()
+      .then(() => {
+        this.apiCargada = true;
+        this.errorMapa = false;
+        // App zoneless: forzamos la detección de cambios tras la carga asíncrona.
+        this.cdr.detectChanges();
+      })
+      .catch(error => {
+        console.error('Error cargando Google Maps:', error);
+        // Si el mapa ya se cargó, un rechazo tardío no debe mostrar error.
+        if (!this.apiCargada) {
+          this.errorMapa = true;
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  /** Carga Google Maps una sola vez, de forma diferida. */
+  private cargarGoogleMaps(): Promise<void> {
+    // Ya cargado y con soporte de importación dinámica (requerido por v21).
+    if ((globalThis as any).google?.maps?.importLibrary) {
+      return this.asegurarLibreria();
+    }
+
+    if (MapaComponent.scriptPromise) return MapaComponent.scriptPromise;
+
+    const key = environment.googleMapsApiKey;
+    if (!key) {
+      return Promise.reject(new Error('Falta configurar googleMapsApiKey'));
+    }
+
+    MapaComponent.scriptPromise = (async () => {
+      try {
+        this.instalarBootstrap(key);
+        await this.asegurarLibreria();
+      } catch (error) {
+        MapaComponent.scriptPromise = null; // permite reintentar
+        throw error;
+      }
+    })();
+
+    return MapaComponent.scriptPromise;
+  }
+
+  /**
+   * Garantiza que la librería 'maps' esté importada antes de renderizar
+   * <google-map>, cuyo ngOnInit invoca google.maps.importLibrary('maps').
+   */
+  private async asegurarLibreria(): Promise<void> {
+    await (globalThis as any).google.maps.importLibrary('maps');
+  }
+
+  /**
+   * Instala el bootstrap oficial de importación dinámica de Google Maps.
+   * Define google.maps.importLibrary de forma síncrona y carga el script real
+   * bajo demanda; es el mecanismo esperado por @angular/google-maps v21.
+   */
+  private instalarBootstrap(key: string): void {
+    const w = window as any;
+    if (w.google?.maps?.importLibrary) return;
+
+    ((config: Record<string, unknown>) => {
+      let h: Promise<void> | undefined;
+      const c = 'google';
+      const q = '__ib__';
+      const m = document;
+      const b: any = window;
+      const google = b[c] || (b[c] = {});
+      const d = google.maps || (google.maps = {});
+      const r = new Set<string>();
+      const e = new URLSearchParams();
+      const u = () => h || (h = new Promise<void>((resolve, reject) => {
+        const a = m.createElement('script');
+        e.set('libraries', [...r].join(','));
+        for (const k in config) {
+          e.set(k.replace(/[A-Z]/g, t => '_' + t[0].toLowerCase()), String(config[k]));
+        }
+        e.set('callback', c + '.maps.' + q);
+        a.src = `https://maps.${c}apis.com/maps/api/js?` + e;
+        d[q] = resolve;
+        a.onerror = () => reject(new Error('Google Maps no se pudo cargar'));
+        m.head.append(a);
+      }));
+      if (!d.importLibrary) {
+        d.importLibrary = (f: string, ...n: unknown[]) => (r.add(f), u().then(() => d.importLibrary(f, ...n)));
+      }
+    })({ key, v: 'weekly' });
+  }
 
   abrirModal(isla: InfoIsla) {
     this.islaSeleccionada = isla;

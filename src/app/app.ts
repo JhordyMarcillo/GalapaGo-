@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe } from './core/pipes/translate.pipe';
 import { TranslationService, Language } from './core/services/translation.service';
+import { AuthService } from './core/services/auth.service';
 
 @Component({
   selector: 'app-root',
@@ -31,7 +32,7 @@ import { TranslationService, Language } from './core/services/translation.servic
           <a routerLink="/reviews" routerLinkActive="active" (click)="cerrarMenu()">{{ 'Opiniones' | translate }}</a>
           <a routerLink="/chatbot" routerLinkActive="active" (click)="cerrarMenu()">{{ 'Asistente' | translate }}</a>
           
-          <div class="nav-actions-mobile">
+          <div class="nav-actions-mobile" *ngIf="mostrarSelectorIdioma">
             <button class="btn-lang" (click)="toggleLang()">
               {{ currentLang === 'es' ? '🇺🇸 Switch to English' : '🇪🇸 Cambiar a Español' }}
             </button>
@@ -39,9 +40,15 @@ import { TranslationService, Language } from './core/services/translation.servic
         </nav>
 
         <div class="nav-actions-desktop">
-          <button class="btn-lang" (click)="toggleLang()">
-            {{ currentLang === 'es' ? '🇺🇸 EN' : '🇪🇸 ES' }}
-          </button>
+          @if (auth.habilitado && auth.estaAutenticado) {
+            <span class="user-chip" title="{{ auth.usuario()?.email }}">👤 {{ auth.nombreUsuario }}</span>
+            <button class="btn-lang" (click)="logout()">{{ 'Salir' | translate }}</button>
+          }
+          @if (mostrarSelectorIdioma) {
+            <button class="btn-lang" (click)="toggleLang()">
+              {{ currentLang === 'es' ? '🇺🇸 EN' : '🇪🇸 ES' }}
+            </button>
+          }
         </div>
 
       </div>
@@ -104,7 +111,8 @@ import { TranslationService, Language } from './core/services/translation.servic
     .nav-links a.active { background: #0d9488; color: white; box-shadow: 0 4px 10px rgba(13, 148, 136, 0.2); }
 
     /* Controles Desktop */
-    .nav-actions-desktop { display: flex; gap: 1rem; align-items: center; }
+    .nav-actions-desktop { display: flex; gap: 0.75rem; align-items: center; }
+    .user-chip { font-size: 0.82rem; font-weight: 700; color: #0f766e; background: #f0fdfa; border: 1px solid #99f6e4; padding: 0.4rem 0.75rem; border-radius: 20px; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
     .btn-lang { background: transparent; border: 1px solid #cbd5e1; color: #475569; padding: 0.5rem 1rem; border-radius: 20px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
     .btn-lang:hover { border-color: #0d9488; color: #0d9488; }
     .btn-login { background: white; color: #0f766e; border: 2px solid #0f766e; padding: 0.5rem 1.5rem; border-radius: 20px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
@@ -150,8 +158,19 @@ import { TranslationService, Language } from './core/services/translation.servic
 export class AppComponent implements OnInit {
   menuAbierto = false;
   currentLang: Language = 'es';
+  mostrarSelectorIdioma = false;
 
-  constructor(private translationService: TranslationService) {}
+  constructor(
+    private translationService: TranslationService,
+    public auth: AuthService
+  ) {
+    this.mostrarSelectorIdioma = this.translationService.isTranslationAvailable;
+  }
+
+  logout() {
+    this.auth.cerrarSesion();
+    this.cerrarMenu();
+  }
 
   ngOnInit() {
     this.translationService.currentLanguage$.subscribe(lang => {
