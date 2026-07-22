@@ -1,1 +1,89 @@
-<p>mapa works!</p>
+<div class="mapa-wrapper">
+      <div class="texto-introductorio">
+        <h2>{{ 'Explora el Archipiélago' | translate }}</h2>
+        <p>{{ 'Las Islas Galápagos son un paraíso de biodiversidad y cultura. Navega por nuestro mapa interactivo y selecciona cualquiera de las islas principales para descubrir sus costumbres, gastronomía local, fauna endémica y las normativas necesarias para proteger su ecosistema durante tu visita.' | translate }}</p>
+      </div>
+      
+      <google-map height="500px" width="100%" [options]="mapOptions">
+        <map-marker 
+          *ngFor="let punto of puntosDeInteres"
+          [position]="{lat: punto.lat, lng: punto.lng}"
+          [title]="punto.nombre | translate"
+          (mapClick)="abrirModal(punto)"
+        ></map-marker>
+      </google-map>
+
+      <div class="modal-overlay" *ngIf="islaSeleccionada" (click)="cerrarModal()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+          
+          <div class="modal-header">
+            <h2>{{ islaSeleccionada.nombre | translate }}</h2>
+            <button class="btn-cerrar" (click)="cerrarModal()">✕</button>
+          </div>
+
+          <div class="modal-body">
+            
+            <div class="seccion" *ngIf="islaSeleccionada.costumbres.length > 0">
+              <h3>{{ 'Costumbres' | translate }}</h3>
+              <ul class="lista-costumbres">
+                <li *ngFor="let costumbre of islaSeleccionada.costumbres">{{ costumbre | translate }}</li>
+              </ul>
+            </div>
+
+            <div class="seccion" *ngIf="islaSeleccionada.comida.length > 0">
+              <h3>{{ 'Comida Típica' | translate }}</h3>
+              <div class="grid-badges">
+                <div class="badge badge-comida" *ngFor="let platillo of islaSeleccionada.comida">
+                  {{ platillo | translate }}
+                </div>
+              </div>
+            </div>
+
+            <div class="seccion" *ngIf="islaSeleccionada.fauna.length > 0">
+              <h3>{{ 'Fauna' | translate }}</h3>
+              <div class="grid-badges">
+                <div class="badge badge-fauna" *ngFor="let f of islaSeleccionada.fauna">
+                  <span>{{ f.icono }}</span> {{ f.texto | translate }}
+                </div>
+              </div>
+            </div>
+
+            <div class="seccion" *ngIf="islaSeleccionada.frases.length > 0">
+              <h3>{{ 'Frases Locales' | translate }}</h3>
+              <div class="card-frase" *ngFor="let f of islaSeleccionada.frases">
+                <h4>"{{ f.frase }}"</h4>
+                <p>{{ f.significado | translate }}</p>
+              </div>
+            </div>
+
+            <div class="seccion" *ngIf="islaSeleccionada.reglas.length > 0">
+              <h3>{{ 'Reglas Ambientales' | translate }}</h3>
+              <div class="grid-lista">
+                <div class="badge badge-reglas" *ngFor="let regla of islaSeleccionada.reglas">
+                  ✓ {{ regla | translate }}
+                </div>
+              </div>
+            </div>
+
+            <div class="seccion" *ngIf="islaSeleccionada.monumentos.length > 0">
+              <h3>{{ 'Monumentos' | translate }}</h3>
+              <div class="grid-lista">
+                <div class="badge badge-monumentos" *ngFor="let monumento of islaSeleccionada.monumentos">
+                  {{ monumento | translate }}
+                </div>
+              </div>
+            </div>
+
+            <div class="seccion" *ngIf="islaSeleccionada.festividades.length > 0">
+              <h3>{{ 'Festividades' | translate }}</h3>
+              <div class="grid-lista">
+                <div class="badge badge-festividades" *ngFor="let fiesta of islaSeleccionada.festividades">
+                  {{ fiesta | translate }}
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>

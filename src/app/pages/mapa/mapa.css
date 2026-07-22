@@ -1,0 +1,50 @@
+.mapa-wrapper { max-width: 1000px; margin: 0 auto; padding: 1rem; position: relative; }
+    
+    .texto-introductorio { margin-bottom: 2rem; text-align: center; }
+    .texto-introductorio h2 { color: #00796b; font-size: 2rem; margin-bottom: 0.5rem; }
+    .texto-introductorio p { color: #555; font-size: 1.1rem; line-height: 1.6; }
+    
+    #map { height: 500px; width: 100%; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 1; }
+
+    /* Estilos del Modal */
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+    .modal-content { background: white; width: 90%; max-width: 600px; max-height: 90vh; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 25px rgba(0,0,0,0.2); animation: slideUp 0.3s ease-out; }
+    
+    .modal-header { background: #00bfa5; color: white; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h2 { margin: 0; font-size: 1.5rem; }
+    .btn-cerrar { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; }
+    
+    .modal-body { padding: 1.5rem; overflow-y: auto; background: #fff; }
+    .seccion { margin-bottom: 1.5rem; }
+    .seccion h3 { color: #1a237e; font-size: 1.2rem; margin-bottom: 1rem; border-bottom: 1px solid #eee; padding-bottom: 0.5rem; }
+    
+    /* Costumbres */
+    .lista-costumbres { padding-left: 1.5rem; margin: 0; color: #333; }
+    .lista-costumbres li { margin-bottom: 0.5rem; }
+    .lista-costumbres li::marker { color: #00bfa5; }
+
+    /* Badges y Grids */
+    .grid-badges { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .grid-lista { display: flex; flex-direction: column; gap: 0.5rem; }
+    
+    .badge { padding: 0.8rem 1rem; border-radius: 6px; font-size: 0.95rem; text-align: center; border: 1px solid transparent; }
+    
+    .badge-comida { background: #fff8e1; border-color: #ffecb3; color: #3e2723; }
+    .badge-fauna { background: #e8f5e9; border-color: #c8e6c9; color: #1b5e20; text-align: left; display: flex; align-items: center; gap: 0.5rem; }
+    .badge-reglas { background: #f1f8e9; border-color: #dcedc8; color: #33691e; text-align: left; }
+    .badge-monumentos { background: #fffde7; border-color: #fff59d; color: #f57f17; text-align: left; }
+    .badge-festividades { background: #fce4ec; border-color: #f8bbd0; color: #880e4f; text-align: left; }
+
+    /* Frases */
+    .card-frase { background: #f3e5f5; border: 1px solid #e1bee7; padding: 1rem; border-radius: 6px; margin-bottom: 0.8rem; }
+    .card-frase h4 { margin: 0 0 0.3rem 0; color: #6a1b9a; font-size: 1rem; }
+    .card-frase p { margin: 0; color: #4a148c; font-size: 0.9rem; }
+
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @media (max-width: 600px) {
+      .grid-badges { grid-template-columns: 1fr; }
+    }

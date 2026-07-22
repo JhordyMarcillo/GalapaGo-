@@ -1,1 +1,99 @@
-<p>simulador works!</p>
+<div class="simulador-wrapper">
+      
+      <div class="premium-card text-center slide-in" *ngIf="estado === 'inicio'" data-testid="pantalla-inicio">
+        <div class="icono-gigante">🐢</div>
+        <h2 class="titulo-premium" data-testid="titulo-simulador">{{ 'Simulador de Turismo Responsable' | translate }}</h2>
+        <p class="subtitulo">{{ 'Mide tu nivel de concienciación ambiental y descubre cómo tus decisiones impactan en el ecosistema sensible de Galápagos.' | translate }}</p>
+        
+        <div class="info-badges">
+          <span class="badge">⏱️ {{ '5 Minutos' | translate }}</span>
+          <span class="badge">🎯 {{ preguntas.length }} {{ 'Escenarios' | translate }}</span>
+        </div>
+        
+        <button class="btn-premium btn-block" data-testid="btn-comenzar" (click)="iniciarSimulador()">{{ 'Comenzar Simulación' | translate }}</button>
+      </div>
+
+      <div class="premium-card slide-in" *ngIf="estado === 'jugando'" data-testid="pantalla-juego">
+        
+        <div class="progreso-header">
+          <span class="progreso-texto">{{ 'Escenario' | translate }} {{ indiceActual + 1 }} {{ 'de' | translate }} {{ preguntas.length }}</span>
+          <span class="progreso-porcentaje">{{ porcentajeProgreso }}%</span>
+        </div>
+        <div class="progreso-barra-bg">
+          <div class="progreso-barra-fill" [style.width.%]="porcentajeProgreso"></div>
+        </div>
+
+        <div class="pregunta-container">
+          <h3 class="pregunta-titulo">{{ preguntaActual.titulo | translate }}</h3>
+          <p class="pregunta-contexto">{{ preguntaActual.contexto | translate }}</p>
+          
+          <div class="opciones-grid" [ngClass]="{'bloqueado': mostrandoFeedback}">
+            <div class="opcion-card" 
+                 *ngFor="let op of preguntaActual.opciones; let i = index"
+                 [attr.data-testid]="'opcion-' + i"
+                 [ngClass]="obtenerClaseOpcion(i, op.puntos)"
+                 (click)="seleccionarOpcion(i)">
+              
+              <div class="opcion-radio">
+                <div class="radio-inner" *ngIf="indiceOpcionSeleccionada === i"></div>
+                <span class="feedback-icon check" *ngIf="mostrandoFeedback && op.puntos === 10">✓</span>
+                <span class="feedback-icon cross" *ngIf="mostrandoFeedback && indiceOpcionSeleccionada === i && op.puntos !== 10">✗</span>
+              </div>
+              <p>{{ op.texto | translate }}</p>
+            </div>
+          </div>
+
+          <div class="feedback-in-game slide-down" *ngIf="mostrandoFeedback" 
+               [ngClass]="esRespuestaCorrecta() ? 'feedback-exito' : 'feedback-error'">
+            <h4 class="feedback-titulo">
+              {{ (esRespuestaCorrecta() ? '¡Respuesta correcta!' : 'Respuesta incorrecta') | translate }}
+            </h4>
+            <p>{{ preguntaActual.explicacion | translate }}</p>
+          </div>
+        </div>
+
+        <div class="controles-footer">
+          <button class="btn-premium" data-testid="btn-accion"
+                  [disabled]="indiceOpcionSeleccionada === null"
+                  (click)="manejarAccionBoton()">
+            <span *ngIf="!mostrandoFeedback">{{ 'Comprobar Respuesta' | translate }}</span>
+            <span *ngIf="mostrandoFeedback">{{ (indiceActual === preguntas.length - 1 ? 'Ver Resultados' : 'Siguiente Escenario ➔') | translate }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="premium-card text-center fade-in" *ngIf="estado === 'resultados'" data-testid="pantalla-resultados">
+        
+        <div class="resultado-header">
+          <svg class="circular-chart" viewBox="0 0 36 36">
+            <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            <path class="circle" [attr.stroke-dasharray]="porcentajeFinal + ', 100'" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            <text x="18" y="20.35" class="percentage">{{ porcentajeFinal }}%</text>
+          </svg>
+        </div>
+
+        <h2 class="titulo-resultado" [ngClass]="esNivelAlto ? 'texto-exito' : 'texto-alerta'">
+          {{ (esNivelAlto ? '¡Nivel Alto de Concienciación!' : 'Nivel Básico de Concienciación') | translate }}
+        </h2>
+        
+        <div class="feedback-box" [ngClass]="esNivelAlto ? 'box-exito' : 'box-alerta'">
+          <p>{{ feedbackFinal | translate }}</p>
+        </div>
+
+        <div class="resumen-respuestas">
+          <h3 class="resumen-titulo">{{ 'Resumen de tus respuestas' | translate }}</h3>
+          <div class="resumen-item" *ngFor="let pregunta of preguntas; let i = index">
+            <div class="resumen-header">
+              <span class="resumen-icono" [ngClass]="esRespuestaCorrectaEnIndice(i) ? 'icono-correcto' : 'icono-incorrecto'">{{ esRespuestaCorrectaEnIndice(i) ? '✓' : '✗' }}</span>
+              <strong>{{ pregunta.titulo | translate }}</strong>
+            </div>
+            <p class="resumen-tu-respuesta">{{ 'Tu respuesta:' | translate }} {{ pregunta.opciones[respuestasUsuario[i]].texto | translate }}</p>
+            <p class="resumen-explicacion">{{ pregunta.explicacion | translate }}</p>
+          </div>
+        </div>
+
+        <button class="btn-secundario mt-2" data-testid="btn-reiniciar" (click)="reiniciar()">{{ 'Volver a intentar' | translate }}</button>
+      </div>
+
+    </div>
+    

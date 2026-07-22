@@ -1,1 +1,58 @@
-<p>chatbot works!</p>
+<div class="chatbot-wrapper">
+      
+      <div class="hero-header slide-down">
+        <div class="bot-avatar-gigante">🐢</div>
+        <h2>{{ 'Asistente Virtual GalapaGo!' | translate }}</h2>
+        <p>{{ 'Resuelve tus dudas sobre turismo responsable, normas del Buen Vivir, fauna y gastronomía en tiempo real.' | translate }}</p>
+      </div>
+
+      <div class="chat-container fade-in">
+        
+        <div class="opciones-rapidas">
+          <button class="chip" 
+                  *ngFor="let opt of opciones" 
+                  [disabled]="isTyping"
+                  (click)="enviarOpcion(opt)">
+            {{ opt | translate }}
+          </button>
+        </div>
+
+        <div class="chat-window" #scrollMe>
+          
+          <div class="mensaje-fila" *ngFor="let msg of mensajes" [ngClass]="msg.emisor">
+            <div class="avatar-bot" *ngIf="msg.emisor === 'bot'">🐢</div>
+            
+            <div class="burbuja-wrapper">
+              <div class="burbuja" [ngClass]="msg.emisor">
+                <p *ngIf="msg.emisor === 'user'">{{ msg.texto }}</p>
+                <p *ngIf="msg.emisor === 'bot'">{{ msg.texto | translate }}</p>
+              </div>
+              <span class="hora">{{ msg.hora }}</span>
+            </div>
+          </div>
+
+          <div class="mensaje-fila bot" *ngIf="isTyping">
+            <div class="avatar-bot">🐢</div>
+            <div class="burbuja bot typing-indicator">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="chat-input-area">
+          <input type="text" 
+                 [(ngModel)]="mensajeActual" 
+                 [placeholder]="'Escribe tu pregunta aquí...' | translate" 
+                 [disabled]="isTyping"
+                 (keyup.enter)="enviarMensaje()">
+          
+          <button class="btn-enviar" 
+                  [disabled]="isTyping || !mensajeActual.trim()" 
+                  (click)="enviarMensaje()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+          </button>
+        </div>
+
+      </div>
+    </div>

@@ -1,1 +1,53 @@
-<p>galeria works!</p>
+    <div class="galeria-wrapper">
+      
+      <div class="header-text text-center">
+        <h2>{{ 'Galería Visual de Galápagos' | translate }}</h2>
+        <p>{{ 'Sumérgete en la belleza natural y cultural del archipiélago.' | translate }}</p>
+      </div>
+
+      <div class="grid-galeria">
+        <div class="tarjeta-premium" *ngFor="let item of recursos" (click)="abrirModal(item)">
+          <div class="imagen-contenedor">
+            <img [src]="item.imagenes[0]" [alt]="item.titulo" loading="lazy">
+            <span class="badge-etiqueta">{{ item.etiqueta | translate }}</span>
+            <div class="capa-hover">
+              <span class="icono-ampliar">⤢ {{ 'Ver Galería' | translate }}</span>
+            </div>
+          </div>
+          <div class="contenido-tarjeta">
+            <h3>{{ item.titulo | translate }}</h3>
+            <p>{{ item.descripcion | translate }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-overlay" *ngIf="itemActivo" (click)="cerrarModal()">
+        <div class="modal-content slide-up" (click)="$event.stopPropagation()">
+          
+          <button class="btn-cerrar" (click)="cerrarModal()">✕</button>
+
+          <div class="slider-contenedor">
+            <img [src]="itemActivo.imagenes[imagenActivaIndex]" class="imagen-slider" [alt]="itemActivo.titulo">
+            
+            <button class="btn-nav prev" *ngIf="itemActivo.imagenes.length > 1" (click)="anteriorImagen($event)">❮</button>
+            <button class="btn-nav next" *ngIf="itemActivo.imagenes.length > 1" (click)="siguienteImagen($event)">❯</button>
+
+            <div class="indicadores" *ngIf="itemActivo.imagenes.length > 1">
+              <span class="punto" 
+                    *ngFor="let img of itemActivo.imagenes; let i = index" 
+                    [ngClass]="{'activo': i === imagenActivaIndex}"
+                    (click)="seleccionarImagen(i, $event)">
+              </span>
+            </div>
+          </div>
+
+          <div class="modal-info">
+            <span class="badge-etiqueta-modal">{{ itemActivo.etiqueta | translate }}</span>
+            <h2>{{ itemActivo.titulo | translate }}</h2>
+            <p>{{ itemActivo.descripcion | translate }}</p>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
